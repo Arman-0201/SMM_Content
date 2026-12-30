@@ -13,8 +13,9 @@ const store = globalThis as unknown as { __db?: Db };
 function connect(): Db {
   const url = process.env.DATABASE_URL;
   if (url) {
-    // prepare:false keeps this compatible with transaction poolers (Neon, Supabase).
-    return drizzlePg(postgres(url, { prepare: false, max: 5, idle_timeout: 20 }), { schema });
+    // Both are needed for transaction poolers: no named statements, and one query at a time
+    // per connection (Supabase's pooler hangs when several are pipelined).
+    return drizzlePg(postgres(url, { prepare: false, max_pipeline: 1, max: 5, idle_timeout: 20 }), { schema });
   }
   if (process.env.VERCEL) throw new Error("DATABASE_URL is not configured");
   const dir = process.env.PGLITE_DIR ?? ".data/pg";
